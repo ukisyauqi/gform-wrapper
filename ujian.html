@@ -337,9 +337,27 @@
     btn.disabled = false; btn.textContent = "PULIHKAN UJIAN";
   }
 
+  var finishArmed = false;
+  var finishTimer = null;
+  function resetFinishBtn() {
+    finishArmed = false;
+    var btn = $("btn-finish");
+    btn.textContent = "SAYA SUDAH MENGIRIM JAWABAN";
+    btn.style.background = "";
+  }
   function selesaikan() {
     if (!isRunning || isDone) return;
-    if (!window.confirm("Apakah Anda yakin sudah mengirim jawaban melalui Google Forms?")) return;
+    var btn = $("btn-finish");
+    if (!finishArmed) {
+      finishArmed = true;
+      btn.textContent = "YAKIN SUDAH KIRIM? KLIK LAGI";
+      btn.style.background = "#b91c1c";
+      try { clearTimeout(finishTimer); } catch (e) {}
+      finishTimer = setTimeout(resetFinishBtn, 5000);
+      return;
+    }
+    try { clearTimeout(finishTimer); } catch (e) {}
+    resetFinishBtn();
     $("done-nama").textContent = peserta ? peserta.nama : "-";
     $("done-kelas").textContent = peserta ? peserta.kelas : "-";
     show("done");
