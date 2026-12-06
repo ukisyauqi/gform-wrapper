@@ -90,26 +90,6 @@
             #out-link {
                 min-height: 120px;
             }
-            .link-head {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                margin: 20px 0 8px;
-            }
-            .link-head label {
-                margin: 0;
-            }
-            .copy-btn {
-                padding: 4px 10px;
-                font-size: 12px;
-                border-radius: 7px;
-                min-width: 76px;
-            }
-            .copy-btn.ok {
-                background: #10b981;
-                border-color: #10b981;
-                color: #fff;
-            }
             .grid2 {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
@@ -286,7 +266,7 @@
                 <input
                     id="logPrefill"
                     type="text"
-                    placeholder="https://docs.google.com/forms/d/e/1FAIpQLS-.../viewform?usp=pp_url&entry.111=...&entry.222=...&entry.333=..."
+                    placeholder="https://docs.google.com/forms/d/e/1FAIpQLS-.../viewform?usp=pp_url&entry.111=...&entry.222=...&entry.333=...&entry.444=..."
                     autocomplete="off"
                     spellcheck="false"
                 />
@@ -329,12 +309,7 @@
                 </div>
                 <div class="msg err" id="gen-msg"></div>
                 <div id="result-wrap" style="display: none">
-                    <div class="link-head">
-                        <label for="out-link">Link ujian</label>
-                        <button class="copy-btn" id="btn-copy" type="button">
-                            Copy
-                        </button>
-                    </div>
+                    <label for="out-link">Link ujian</label>
                     <textarea id="out-link" readonly></textarea>
                 </div>
             </div>
@@ -370,13 +345,14 @@
                             <li>Pelanggaran</li>
                         </ul>
                     </li>
+                    <li>Klik Publish -> Klik Publish lagi di popup</li>
                     <li>
-                        Klik ikon titik tiga di kanan atas → pilih
-                        <b>Dapatkan link pre-filled</b>.
+                        Klik ikon titik tiga di kanan atas → Klik
+                        <b>Pre-fill form / Formulir Pra-pengisian</b>.
                     </li>
                     <li>
-                        Isi setiap kolom dengan teks apa saja → klik
-                        <b>Dapatkan link</b> → <b>salin link</b>.
+                        Isi setiap input dengan teks (bebas) → klik
+                        <b>Dapatkan link</b> → klik <b>salin link</b>.
                     </li>
                     <li>
                         Tempel link tersebut ke kolom Link form pelanggaran di
@@ -485,7 +461,7 @@
                 }
 
                 var PASS = "SMPN2-RAHASIA-2026"; // hardcode, harus sama dengan ujian.html
-                var BASE_URL = "https://gform-wrapper.pages.dev/ujian"; // URL halaman ujian (siswa)
+                var BASE_URL = "https://ujian-smpn2.vercel.app/ujian"; // URL halaman ujian (siswa)
 
                 function readForm() {
                     return {
@@ -602,7 +578,6 @@
                         var link = BASE_URL + "?k=" + k;
                         $("out-link").value = link;
                         $("result-wrap").style.display = "block";
-                        saveLink(link);
                         msg.className = "msg ok";
                         msg.textContent = "";
                     } catch (e) {
@@ -612,57 +587,6 @@
                 });
 
                 var FORM_KEY = "genFormV1";
-                var LINK_KEY = "genLinkV1";
-                function saveLink(link) {
-                    try {
-                        localStorage.setItem(LINK_KEY, link);
-                    } catch (e) {}
-                }
-                function restoreLink() {
-                    try {
-                        var link = localStorage.getItem(LINK_KEY);
-                        if (link) {
-                            $("out-link").value = link;
-                            $("result-wrap").style.display = "block";
-                        }
-                    } catch (e) {}
-                }
-                var copyTimer = null;
-                $("btn-copy").addEventListener("click", async function () {
-                    var t = $("out-link").value;
-                    if (!t) return;
-                    var ok = false;
-                    try {
-                        if (
-                            navigator.clipboard &&
-                            navigator.clipboard.writeText
-                        ) {
-                            await navigator.clipboard.writeText(t);
-                            ok = true;
-                        }
-                    } catch (e) {
-                        ok = false;
-                    }
-                    if (!ok) {
-                        try {
-                            $("out-link").focus();
-                            $("out-link").select();
-                            ok = document.execCommand("copy");
-                        } catch (e) {
-                            ok = false;
-                        }
-                    }
-                    var btn = $("btn-copy");
-                    btn.textContent = ok ? "Copied!" : "Gagal";
-                    btn.classList.toggle("ok", ok);
-                    try {
-                        clearTimeout(copyTimer);
-                    } catch (e) {}
-                    copyTimer = setTimeout(function () {
-                        btn.textContent = "Copy";
-                        btn.classList.remove("ok");
-                    }, 2000);
-                });
                 var saveTimer = null;
                 function saveForm() {
                     try {
@@ -697,7 +621,6 @@
                         if (s.recovery) $("recovery").value = s.recovery;
                         if (s.log) checkLogPrefill();
                     } catch (e) {}
-                    restoreLink();
                 })();
 
                 var logModal = $("logModal");
