@@ -303,7 +303,6 @@
                 <input id="eNama" type="hidden" />
                 <input id="eKelas" type="hidden" />
                 <input id="eLanggar" type="hidden" />
-                <input id="eSesi" type="hidden" />
                 <input id="eWaktu" type="hidden" />
                 <div class="row">
                     <button class="primary" id="btn-gen">GENERATE LINK</button>
@@ -338,13 +337,12 @@
                 <ul>
                     <li>Buat Google Form baru seperti biasa.</li>
                     <li>
-                        Buat <b>4 pertanyaan</b> dengan tipe
+                        Buat <b>3 pertanyaan</b> dengan tipe
                         <b>jawaban singkat</b> <br />
                         <ol>
                             <li>Nama</li>
                             <li>Kelas</li>
                             <li>Pelanggaran</li>
-                            <li>Sesi</li>
                         </ol>
                     </li>
                     <li>
@@ -421,7 +419,7 @@
                     return /^entry\.\d+$/.test((v || "").trim());
                 }
 
-                // Aturan: 4 pertanyaan Form Log WAJIB berurutan: 1=Nama, 2=Kelas, 3=Pelanggaran, 4=Sesi.
+                // Aturan: 3 pertanyaan Form Log WAJIB berurutan: 1=Nama, 2=Kelas, 3=Pelanggaran.
                 // Isi pre-filled boleh apa saja — pemetaan selalu ikut urutan.
                 function parseLogPrefill(url) {
                     url = (url || "").trim();
@@ -438,7 +436,7 @@
                     params.forEach(function (val, key) {
                         if (/^entry\.\d+$/.test(key)) entries.push(key);
                     });
-                    if (entries.length < 4)
+                    if (entries.length < 3)
                         return {
                             error:
                                 "Hanya ketemu " +
@@ -450,7 +448,6 @@
                         nama: entries[0],
                         kelas: entries[1],
                         langgar: entries[2],
-                        sesi: entries[3],
                     };
                 }
 
@@ -459,7 +456,6 @@
                     if (m.nama) $("eNama").value = m.nama;
                     if (m.kelas) $("eKelas").value = m.kelas;
                     if (m.langgar) $("eLanggar").value = m.langgar;
-                    if (m.sesi) $("eSesi").value = m.sesi;
                     if (m.waktu) $("eWaktu").value = m.waktu;
                 }
 
@@ -475,7 +471,6 @@
                         eNama: $("eNama").value.trim(),
                         eKelas: $("eKelas").value.trim(),
                         eLanggar: $("eLanggar").value.trim(),
-                        eSesi: $("eSesi").value.trim(),
                         eWaktu: $("eWaktu").value.trim(),
                     };
                 }
@@ -495,8 +490,6 @@
                     if (!validEntry(v.eKelas))
                         return "Link form pelanggaran belum valid. Tempel link pre-filled yang benar.";
                     if (!validEntry(v.eLanggar))
-                        return "Link form pelanggaran belum valid. Tempel link pre-filled yang benar.";
-                    if (!validEntry(v.eSesi))
                         return "Link form pelanggaran belum valid. Tempel link pre-filled yang benar.";
                     return null;
                 }
@@ -577,7 +570,6 @@
                                 nama: v.eNama,
                                 kelas: v.eKelas,
                                 langgar: v.eLanggar,
-                                sesi: v.eSesi,
                             },
                         };
                         if (v.eWaktu) payload.l.waktu = v.eWaktu;

@@ -269,22 +269,12 @@
     if (!p.l || typeof p.l !== "object") return "Konfigurasi form log hilang.";
     var id = normalizeLogId(p.l.id);
     if (!id) return "LOG_FORM_ID kosong.";
-    if (!p.l.nama || !p.l.kelas || !p.l.langgar || !p.l.sesi) return "Entry form log belum lengkap.";
+    if (!p.l.nama || !p.l.kelas || !p.l.langgar) return "Entry form log belum lengkap.";
     p.f = f;
     p.t = String(p.t).trim();
     p.r = String(p.r).trim();
     p.l.id = id;
     return null;
-  }
-
-  function sessionId() {
-    var v = null;
-    try { v = sessionStorage.getItem("idSesiUjian"); } catch (e) {}
-    if (!v) {
-      v = "UJIAN-" + Date.now() + "-" + Math.random().toString(36).substring(2, 9);
-      try { sessionStorage.setItem("idSesiUjian", v); } catch (e) {}
-    }
-    return v;
   }
 
   function logEndpoint() {
@@ -302,7 +292,6 @@
       body.append(cfg.l.nama, peserta.nama);
       body.append(cfg.l.kelas, peserta.kelas);
       body.append(cfg.l.langgar, jenis + " [" + eventId + "]");
-      body.append(cfg.l.sesi, sessionId());
       if (cfg.l.waktu) body.append(cfg.l.waktu, waktuClient);
       fetch(logEndpoint(), { method: "POST", mode: "no-cors", body: body, keepalive: true })
         .catch(function () {})
