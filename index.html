@@ -90,6 +90,26 @@
             #out-link {
                 min-height: 120px;
             }
+            .link-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin: 20px 0 8px;
+            }
+            .link-head label {
+                margin: 0;
+            }
+            .copy-btn {
+                padding: 4px 10px;
+                font-size: 12px;
+                border-radius: 7px;
+                min-width: 76px;
+            }
+            .copy-btn.ok {
+                background: #10b981;
+                border-color: #10b981;
+                color: #fff;
+            }
             .grid2 {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
@@ -309,7 +329,12 @@
                 </div>
                 <div class="msg err" id="gen-msg"></div>
                 <div id="result-wrap" style="display: none">
-                    <label for="out-link">Link ujian</label>
+                    <div class="link-head">
+                        <label for="out-link">Link ujian</label>
+                        <button class="copy-btn" id="btn-copy" type="button">
+                            Copy
+                        </button>
+                    </div>
                     <textarea id="out-link" readonly></textarea>
                 </div>
             </div>
@@ -602,6 +627,42 @@
                         }
                     } catch (e) {}
                 }
+                var copyTimer = null;
+                $("btn-copy").addEventListener("click", async function () {
+                    var t = $("out-link").value;
+                    if (!t) return;
+                    var ok = false;
+                    try {
+                        if (
+                            navigator.clipboard &&
+                            navigator.clipboard.writeText
+                        ) {
+                            await navigator.clipboard.writeText(t);
+                            ok = true;
+                        }
+                    } catch (e) {
+                        ok = false;
+                    }
+                    if (!ok) {
+                        try {
+                            $("out-link").focus();
+                            $("out-link").select();
+                            ok = document.execCommand("copy");
+                        } catch (e) {
+                            ok = false;
+                        }
+                    }
+                    var btn = $("btn-copy");
+                    btn.textContent = ok ? "Copied!" : "Gagal";
+                    btn.classList.toggle("ok", ok);
+                    try {
+                        clearTimeout(copyTimer);
+                    } catch (e) {}
+                    copyTimer = setTimeout(function () {
+                        btn.textContent = "Copy";
+                        btn.classList.remove("ok");
+                    }, 2000);
+                });
                 var saveTimer = null;
                 function saveForm() {
                     try {
