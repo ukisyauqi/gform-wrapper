@@ -5,8 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Generator Link Ujian — Khusus Guru</title>
         <!--
-  Pasangan dari ujian.html (remake).
-  - PASSPHRASE harus sama persis dengan ujian.html
+  Pasangan dari index.html.
+  - PASSPHRASE harus sama persis dengan index.html
   - Output: <BASE_URL>?k=<terenkripsi>
 -->
         <style>
@@ -463,8 +463,8 @@
                     if (m.waktu) $("eWaktu").value = m.waktu;
                 }
 
-                var PASS = "SMPN2-RAHASIA-2026"; // hardcode, harus sama dengan ujian.html
-                var BASE_URL = "file:///Users/uki/dev/gform-wrapper/ujian.html"; // LOCAL TEST — nanti ganti dengan URL halaman ujian di Blogspot, cth: "https://blogguru.blogspot.com/p/ujian.html"
+                var PASS = "SMPN2-RAHASIA-2026"; // hardcode, harus sama dengan index.html
+                var BASE_URL = "https://ujian-smpn2.vercel.app"; // URL halaman ujian production (Vercel, serve index.html)
 
                 function readForm() {
                     return {
