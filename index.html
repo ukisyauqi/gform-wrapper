@@ -299,6 +299,8 @@
                         />
                     </div>
                 </div>
+                <label for="deadline">Batas Akhir Pengumpulan (WIB)</label>
+                <input id="deadline" type="datetime-local" required />
                 <input id="logId" type="hidden" />
                 <input id="eNama" type="hidden" />
                 <input id="eKelas" type="hidden" />
@@ -468,6 +470,7 @@
                         soal: $("soalUrl").value.trim(),
                         token: $("token").value.trim(),
                         recovery: $("recovery").value.trim(),
+                        deadline: Date.parse($("deadline").value + "+07:00"),
                         logId: $("logId").value.trim(),
                         eNama: $("eNama").value.trim(),
                         eKelas: $("eKelas").value.trim(),
@@ -484,6 +487,10 @@
                         return "Token recovery minimal 4 karakter.";
                     if (v.token === v.recovery)
                         return "Token recovery harus beda dari token ujian.";
+                    if (!Number.isFinite(v.deadline))
+                        return "Isi tanggal dan jam batas akhir pengumpulan (WIB).";
+                    if (v.deadline <= Date.now())
+                        return "Batas akhir pengumpulan harus di masa depan.";
                     if (!normalizeLogId(v.logId))
                         return "Link form pelanggaran belum valid. Tempel link pre-filled yang benar.";
                     if (!validEntry(v.eNama))
@@ -566,6 +573,7 @@
                             f: normalizeSoalUrl(v.soal),
                             t: v.token,
                             r: v.recovery,
+                            deadline: v.deadline,
                             l: {
                                 id: normalizeLogId(v.logId),
                                 nama: v.eNama,
@@ -597,11 +605,12 @@
                                 log: $("logPrefill").value,
                                 token: $("token").value,
                                 recovery: $("recovery").value,
+                                deadline: $("deadline").value,
                             }),
                         );
                     } catch (e) {}
                 }
-                ["soalUrl", "logPrefill", "token", "recovery"].forEach(
+                ["soalUrl", "logPrefill", "token", "recovery", "deadline"].forEach(
                     function (id) {
                         $(id).addEventListener("input", function () {
                             clearTimeout(saveTimer);
@@ -619,6 +628,7 @@
                         if (s.log) $("logPrefill").value = s.log;
                         if (s.token) $("token").value = s.token;
                         if (s.recovery) $("recovery").value = s.recovery;
+                        if (s.deadline) $("deadline").value = s.deadline;
                         if (s.log) checkLogPrefill();
                     } catch (e) {}
                 })();

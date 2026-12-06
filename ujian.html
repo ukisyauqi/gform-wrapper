@@ -119,6 +119,13 @@
     </div>
   </div>
 
+  <div class="screen" id="screen-expired">
+    <div class="card center">
+      <div class="hero">🔒</div>
+      <h2>Ujian tidak valid</h2>
+    </div>
+  </div>
+
   <!-- IDENTITAS -->
   <div class="screen" id="screen-identity">
     <div class="card">
@@ -199,17 +206,19 @@
   var PASSPHRASE = "SMPN2-RAHASIA-2026"; // wajib sama dengan index.html (generator)
 
   // ===== STATE (di memori saja) =====
-  var cfg = null; // {f,t,r,l}
+  var cfg = null; // {f,t,r,l,deadline}
   var peserta = null;
   var isRunning = false;
   var isDone = false;
   var isLogging = false;
   var blurTimer = null;
+  var deadlineTimer = null;
 
   var $ = function (id) { return document.getElementById(id); };
   var screens = {
     loading: $("screen-loading"),
     invalid: $("screen-invalid"),
+    expired: $("screen-expired"),
     identity: $("screen-identity"),
     exam: $("screen-exam"),
     alert: $("screen-alert"),
@@ -225,6 +234,27 @@
     var d = $("invalid-detail");
     if (detail) { d.style.display = "block"; d.textContent = detail; }
     show("invalid");
+  }
+
+  function checkDeadline() {
+    if (!cfg || cfg.deadline === undefined || isDone) return true;
+    if (Number.isSafeInteger(cfg.deadline) && Date.now() < cfg.deadline) return true;
+
+    isRunning = false;
+    clearTimeout(deadlineTimer);
+    $("soal-frame").removeAttribute("src");
+    show("expired");
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    return false;
+  }
+
+  function scheduleDeadline() {
+    if (!checkDeadline() || cfg.deadline === undefined || isDone) return;
+    // setTimeout accepts at most a signed 32-bit delay.
+    var delay = Math.min(cfg.deadline - Date.now(), 2147483647);
+    deadlineTimer = setTimeout(scheduleDeadline, delay);
   }
 
   // ===== CRYPTO (WebCrypto, tanpa CDN) =====
@@ -314,7 +344,7 @@
   }
 
   async function pulihkan() {
-    if (isDone) return;
+    if (isDone || !checkDeadline()) return;
     var kode = $("in-recovery").value.trim();
     $("recovery-msg").textContent = "";
     if (!kode) { $("recovery-msg").textContent = "Kode pemulihan wajib diisi!"; return; }
@@ -331,10 +361,11 @@
         await document.getElementById("app").requestFullscreen();
       }
     } catch (e) {}
-    show("exam");
-    isRunning = true;
     $("in-recovery").value = "";
     btn.disabled = false; btn.textContent = "PULIHKAN UJIAN";
+    if (!checkDeadline()) return;
+    show("exam");
+    isRunning = true;
   }
 
   var finishArmed = false;
@@ -346,7 +377,7 @@
     btn.style.background = "";
   }
   function selesaikan() {
-    if (!isRunning || isDone) return;
+    if (!isRunning || isDone || !checkDeadline()) return;
     var btn = $("btn-finish");
     if (!finishArmed) {
       finishArmed = true;
@@ -362,6 +393,7 @@
     $("done-kelas").textContent = peserta ? peserta.kelas : "-";
     show("done");
     isDone = true; isRunning = false;
+    clearTimeout(deadlineTimer);
     try { sessionStorage.setItem("statusUjian", "SELESAI"); } catch (e) {}
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});
@@ -390,10 +422,12 @@
     var err = validatePayload(p);
     if (err) { fail(err + " Hubungi pengawas.", ""); return; }
     cfg = p;
+    if (!checkDeadline()) return;
 
     // preload soal
     $("soal-frame").src = cfg.f;
     show("identity");
+    scheduleDeadline();
   }
 
   // Normalisasi kelas: "9A" -> "9a", "9 a" -> "9a". Valid: angka + 1 huruf kecil, cth "9a".
@@ -404,6 +438,7 @@
   // ===== EVENTS =====
   $("form-identity").addEventListener("submit", async function (e) {
     e.preventDefault();
+    if (!checkDeadline()) return;
     var nama = $("in-nama").value.trim();
     var kelas = normalizeKelas($("in-kelas").value);
     var token = $("in-token").value.trim();
@@ -429,10 +464,11 @@
         await document.getElementById("app").requestFullscreen();
       }
     } catch (err) {}
+    btn.disabled = false; btn.textContent = "MULAI UJIAN";
+    if (!checkDeadline()) return;
     document.body.style.overflow = "hidden";
     show("exam");
     isRunning = true;
-    btn.disabled = false; btn.textContent = "MULAI UJIAN";
   });
 
   $("btn-recovery").addEventListener("click", pulihkan);
@@ -445,9 +481,11 @@
   $("btn-finish").addEventListener("click", selesaikan);
 
   document.addEventListener("visibilitychange", function () {
+    if (!checkDeadline()) return;
     if (document.hidden && isRunning) batalkanUjian("Pindah Tab / Membuka Aplikasi Lain");
     if (document.hidden) { try { clearTimeout(blurTimer); } catch (e) {} }
   });
+  window.addEventListener("pageshow", checkDeadline);
   document.addEventListener("fullscreenchange", function () {
     if (!document.fullscreenElement && isRunning) batalkanUjian("Keluar dari Mode Fullscreen");
   });
