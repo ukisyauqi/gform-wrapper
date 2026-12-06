@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ujian Digital — SMPN 2 Majalengka</title>
+<!--
+  REMAKE dari index.html (referensi saja).
+  - Tidak ada hardcode soal/token/recovery/log di file ini.
+  - Semua didapat dari 1 queryparam terenkripsi: ?k=
+  - PASSPHRASE harus sama dengan generator.html
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f3f4f6; color: #111827; line-height: 1.5;
+  }
+  #app {
+    position: fixed; inset: 0; z-index: 999999;
+    width: 100%; height: 100vh; height: 100dvh;
+    background-color: #f3f4f6;
+    background-image: radial-gradient(#d9dde3 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    overflow: hidden;
+  }
+  .screen {
+    position: absolute; inset: 0; display: none;
+    overflow-y: auto; padding: 20px;
+  }
+  .screen.active { display: flex; align-items: center; justify-content: center; }
+  .card {
+    background: #fff; width: 100%; max-width: 440px; margin: auto;
+    padding: 30px; border-radius: 16px; border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 35px rgba(0,0,0,.08);
+  }
+  .center { text-align: center; }
+  .hero { font-size: 42px; }
+  h2 { margin: 8px 0 2px; font-size: 25px; font-weight: 800; }
+  h3 { margin: 0; font-size: 15px; font-weight: 600; color: #4b5563; }
+  .school { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: #6b7280; margin-top: 6px; margin-bottom: 26px; }
+  .field { margin-bottom: 17px; text-align: left; }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 7px; color: #374151; }
+  .field input {
+    display: block; width: 100%; height: 49px; padding: 12px 14px;
+    border: 1px solid #d1d5db; border-radius: 9px; font-size: 15px; font-family: inherit;
+  }
+  .field input:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
+  .btn {
+    display: block; width: 100%; min-height: 50px; padding: 14px; border: none; border-radius: 9px;
+    font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
+  }
+  .btn-green { background: #10b981; color: #fff; margin-top: 10px; }
+  .btn-green:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-dark-green { background: #16a34a; color: #fff; font-size: 14px; min-height: 44px; padding: 11px 14px; }
+  .msg { min-height: 20px; color: #dc2626; font-size: 13px; text-align: center; margin-top: 12px; }
+  .hint { margin-top: 22px; text-align: center; color: #9ca3af; font-size: 12px; line-height: 1.7; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; background: #f9fafb; border: 1px solid #e5e7eb; padding: 8px; border-radius: 8px; }
+
+  /* exam */
+  #screen-exam { padding: 0; }
+  #screen-exam.active { display: flex; flex-direction: column; align-items: stretch; justify-content: stretch; }
+  .exam-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; background: #fff; }
+  .exam-header { flex: 0 0 auto; padding: 8px 14px; background: #eff6ff; border-bottom: 1px solid #cbd5e1; }
+  .exam-title { font-size: 16px; font-weight: 800; color: #334155; letter-spacing: 1px; }
+  .exam-id { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #475569; }
+  iframe#soal-frame { flex: 1 1 0; min-height: 0; width: 100%; border: none; background: #fff; }
+  .finish-zone { flex: 0 0 auto; padding: 9px 12px; border-top: 1px solid #e5e7eb; background: #fff; text-align: center; }
+
+  /* alert */
+  #screen-alert { background: #ef4444; color: #fff; }
+  #screen-alert .card { background: transparent; border: none; box-shadow: none; color: #fff; text-align: center; }
+  .alert-reason { background: rgba(0,0,0,.12); border-radius: 8px; padding: 12px; font-weight: 700; margin: 12px 0; }
+  .recovery-input {
+    width: 100%; height: 50px; margin-top: 18px; padding: 12px; border-radius: 8px;
+    border: 2px solid #fff; font-size: 16px; text-align: center;
+  }
+  .recovery-btn { width: 100%; min-height: 48px; margin-top: 12px; border: none; border-radius: 8px; background: #fff; color: #dc2626; font-weight: 700; cursor: pointer; }
+
+  /* done */
+  .done-icon { font-size: 58px; }
+  .done-box h2 { color: #15803d; }
+  .kv { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; text-align: left; margin: 20px 0; }
+  .kv .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 12px; }
+  .kv .row:last-child { margin-bottom: 0; }
+  .spinner { width: 38px; height: 38px; border: 4px solid #d1fae5; border-top-color: #10b981; border-radius: 50%; margin: 0 auto 14px; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 480px) {
+    .screen { padding: 15px; }
+    .card { padding: 24px 20px; }
+    h2 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LOADING / DECRYPT -->
+  <div class="screen active" id="screen-loading">
+    <div class="card center">
+      <div class="spinner"></div>
+      <h2>MEMUAT UJIAN...</h2>
+      <p style="color:#6b7280;font-size:14px">Membuka konfigurasi terenkripsi dari link.</p>
+      <div class="msg" id="loading-msg"></div>
+    </div>
+  </div>
+
+  <!-- LINK INVALID -->
+  <div class="screen" id="screen-invalid">
+    <div class="card center">
+      <div class="hero">🔒</div>
+      <h2>LINK TIDAK VALID</h2>
+      <p style="color:#4b5563;font-size:14px" id="invalid-msg">Link ujian tidak lengkap atau rusak. Hubungi pengawas untuk link resmi.</p>
+      <div class="mono" id="invalid-detail" style="display:none"></div>
+      <p class="hint">Jangan menebak URL atau menghilangkan <b>?k=</b>.<br/>SMPN 2 MAJALENGKA</p>
+    </div>
+  </div>
+
+  <!-- IDENTITAS -->
+  <div class="screen" id="screen-identity">
+    <div class="card">
+      <div class="center">
+        <h2 id="judul-ujian">UJIAN</h2>
+        <p class="school">SMPN 2 MAJALENGKA</p>
+      </div>
+      <form id="form-identity">
+        <div class="field">
+          <label for="in-nama">Nama Lengkap</label>
+          <input id="in-nama" type="text" placeholder="Masukkan nama lengkap" autocomplete="name" required />
+        </div>
+        <div class="field">
+          <label for="in-kelas">Kelas</label>
+          <input id="in-kelas" type="text" placeholder="Contoh: 9a" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label for="in-token">Token Ujian</label>
+          <input id="in-token" type="password" placeholder="Masukkan token resmi" autocomplete="off" required />
+        </div>
+        <button class="btn btn-green" type="submit" id="btn-start">MULAI UJIAN</button>
+        <div class="msg" id="identity-msg" role="alert"></div>
+      </form>
+      <div class="hint">Pastikan identitas Anda benar sebelum memulai.<br/>Hubungi pengawas apabila mengalami kendala.</div>
+    </div>
+  </div>
+
+  <!-- UJIAN -->
+  <div class="screen" id="screen-exam">
+    <div class="exam-wrap">
+      <div class="exam-header">
+        <div class="exam-title">SMPN 2 MAJALENGKA</div>
+        <div class="exam-id"><span id="exam-nama">NAMA PESERTA</span><span id="exam-kelas">KELAS</span></div>
+      </div>
+      <iframe id="soal-frame" title="Formulir Ujian Digital" allowfullscreen></iframe>
+      <div class="finish-zone">
+        <button type="button" class="btn btn-dark-green" id="btn-finish">SAYA SUDAH MENGIRIM JAWABAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT -->
+  <div class="screen" id="screen-alert">
+    <div class="card">
+      <div style="font-size:55px">🚫</div>
+      <h2>UJIAN DIHENTIKAN!</h2>
+      <div class="alert-reason" id="alert-reason">Pelanggaran terdeteksi.</div>
+      <p style="font-size:14px">Sistem mendeteksi pelanggaran. Masukkan kode pemulihan dari pengawas untuk melanjutkan.</p>
+      <input type="password" id="in-recovery" class="recovery-input" placeholder="Masukkan kode pemulihan" autocomplete="off" />
+      <button type="button" class="recovery-btn" id="btn-recovery" style="display:none">PULIHKAN UJIAN</button>
+      <div class="msg" id="recovery-msg" style="color:#fff" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- SELESAI -->
+  <div class="screen" id="screen-done">
+    <div class="card center">
+      <div class="done-icon">✅</div>
+      <div class="done-box"><h2>UJIAN SELESAI!</h2></div>
+      <p style="color:#4b5563;font-size:14px">Terima kasih. Jawaban Anda telah dikirim dan sesi dinyatakan selesai.</p>
+      <div class="kv">
+        <div class="row"><span style="color:#6b7280">Nama Peserta</span><b id="done-nama">-</b></div>
+        <div class="row"><span style="color:#6b7280">Kelas</span><b id="done-kelas">-</b></div>
+        <div class="row"><span style="color:#6b7280">Status Ujian</span><b style="color:#15803d">SELESAI</b></div>
+      </div>
+      <div class="hint">Silakan mengikuti arahan pengawas.<br/><br/>SMPN 2 MAJALENGKA</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===== KONFIGURASI PUBLIK (tidak sensitif) =====
+  var PARAM = "k";
+  var PASSPHRASE = "SMPN2-RAHASIA-2026"; // wajib sama dengan generator.html
+
+  // ===== STATE (di memori saja) =====
+  var cfg = null; // {f,t,r,l}
+  var peserta = null;
+  var isRunning = false;
+  var isDone = false;
+  var isLogging = false;
+  var blurTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var screens = {
+    loading: $("screen-loading"),
+    invalid: $("screen-invalid"),
+    identity: $("screen-identity"),
+    exam: $("screen-exam"),
+    alert: $("screen-alert"),
+    done: $("screen-done")
+  };
+  function show(name) {
+    Object.keys(screens).forEach(function (k) {
+      screens[k].classList.toggle("active", k === name);
+    });
+  }
+  function fail(msg, detail) {
+    $("invalid-msg").textContent = msg;
+    var d = $("invalid-detail");
+    if (detail) { d.style.display = "block"; d.textContent = detail; }
+    show("invalid");
+  }
+
+  // ===== CRYPTO (WebCrypto, tanpa CDN) =====
+  function b64urlToBytes(s) {
+    s = (s || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function normalizeLogId(v) {
+    v = (v || "").trim();
+    var m = v.match(/\/d\/e\/([A-Za-z0-9-_]+)/) || v.match(/\/d\/([A-Za-z0-9-_]+)/);
+    if (m) return m[1];
+    return v;
+  }
+  function normalizeSoalUrl(v) {
+    v = (v || "").trim();
+    if (v.indexOf("docs.google.com/forms") === -1) return null;
+    if (v.indexOf("embedded=true") === -1) {
+      v += (v.indexOf("?") === -1 ? "?" : "&") + "embedded=true";
+    }
+    return v;
+  }
+  async function decryptK(k, pass) {
+    var raw = b64urlToBytes(k);
+    if (raw.length < 13) throw new Error("payload terlalu pendek");
+    var iv = raw.slice(0, 12);
+    var data = raw.slice(12);
+    var hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
+    var key = await crypto.subtle.importKey("raw", hash, "AES-GCM", false, ["decrypt"]);
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, data);
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  function validatePayload(p) {
+    if (!p || typeof p !== "object") return "Payload kosong.";
+    var f = normalizeSoalUrl(p.f);
+    if (!f) return "Link form soal tidak valid.";
+    if (!p.t || String(p.t).trim() === "") return "Token ujian kosong.";
+    if (!p.r || String(p.r).trim() === "") return "Token recovery kosong.";
+    if (!p.l || typeof p.l !== "object") return "Konfigurasi form log hilang.";
+    var id = normalizeLogId(p.l.id);
+    if (!id) return "LOG_FORM_ID kosong.";
+    if (!p.l.nama || !p.l.kelas || !p.l.langgar || !p.l.sesi) return "Entry form log belum lengkap.";
+    p.f = f;
+    p.t = String(p.t).trim();
+    p.r = String(p.r).trim();
+    p.l.id = id;
+    return null;
+  }
+
+  function sessionId() {
+    var v = null;
+    try { v = sessionStorage.getItem("idSesiUjian"); } catch (e) {}
+    if (!v) {
+      v = "UJIAN-" + Date.now() + "-" + Math.random().toString(36).substring(2, 9);
+      try { sessionStorage.setItem("idSesiUjian", v); } catch (e) {}
+    }
+    return v;
+  }
+
+  function logEndpoint() {
+    return "https://docs.google.com/forms/d/e/" + cfg.l.id + "/formResponse";
+  }
+
+  function catatPelanggaran(jenis) {
+    if (!peserta || !cfg) return;
+    if (isLogging) return;
+    isLogging = true;
+    try {
+      var eventId = "EVENT-" + Date.now() + "-" + Math.random().toString(36).substring(2, 10);
+      var waktuClient = new Date().toISOString();
+      var body = new URLSearchParams();
+      body.append(cfg.l.nama, peserta.nama);
+      body.append(cfg.l.kelas, peserta.kelas);
+      body.append(cfg.l.langgar, jenis + " [" + eventId + "]");
+      body.append(cfg.l.sesi, sessionId());
+      if (cfg.l.waktu) body.append(cfg.l.waktu, waktuClient);
+      fetch(logEndpoint(), { method: "POST", mode: "no-cors", body: body, keepalive: true })
+        .catch(function () {})
+        .finally(function () { isLogging = false; });
+    } catch (e) { isLogging = false; }
+  }
+
+  function batalkanUjian(alasan) {
+    if (!isRunning || isDone) return;
+    isRunning = false;
+    catatPelanggaran(alasan);
+    show("alert");
+    $("alert-reason").textContent = "Pelanggaran: " + alasan;
+    $("in-recovery").value = "";
+    $("btn-recovery").style.display = "none";
+    $("recovery-msg").textContent = "";
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  async function pulihkan() {
+    if (isDone) return;
+    var kode = $("in-recovery").value.trim();
+    $("recovery-msg").textContent = "";
+    if (!kode) { $("recovery-msg").textContent = "Kode pemulihan wajib diisi!"; return; }
+    if (kode !== cfg.r) {
+      $("recovery-msg").textContent = "Kode pemulihan salah! Hubungi pengawas.";
+      $("in-recovery").value = "";
+      $("btn-recovery").style.display = "none";
+      return;
+    }
+    var btn = $("btn-recovery");
+    btn.disabled = true; btn.textContent = "MEMULIHKAN...";
+    try {
+      if (!document.fullscreenElement && document.getElementById("app").requestFullscreen) {
+        await document.getElementById("app").requestFullscreen();
+      }
+    } catch (e) {}
+    show("exam");
+    isRunning = true;
+    $("in-recovery").value = "";
+    btn.disabled = false; btn.textContent = "PULIHKAN UJIAN";
+  }
+
+  function selesaikan() {
+    if (!isRunning || isDone) return;
+    if (!window.confirm("Apakah Anda yakin sudah mengirim jawaban melalui Google Forms?")) return;
+    $("done-nama").textContent = peserta ? peserta.nama : "-";
+    $("done-kelas").textContent = peserta ? peserta.kelas : "-";
+    show("done");
+    isDone = true; isRunning = false;
+    try { sessionStorage.setItem("statusUjian", "SELESAI"); } catch (e) {}
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  // ===== BOOT =====
+  async function boot() {
+    if (!window.crypto || !crypto.subtle) {
+      fail("Browser tidak mendukung WebCrypto. Buka link ini via HTTPS di Chrome/Edge terbaru.", "");
+      return;
+    }
+    var k = null;
+    try { k = new URLSearchParams(location.search).get(PARAM); } catch (e) {}
+    if (!k) {
+      fail("Link ujian tidak lengkap (param ?k= hilang). Minta link resmi dari pengawas.", "");
+      return;
+    }
+    var p = null;
+    try {
+      p = await decryptK(k, PASSPHRASE);
+    } catch (e) {
+      fail("Link tidak valid atau passphrase berubah. Hubungi pengawas untuk link baru.", String(e && e.message || e));
+      return;
+    }
+    var err = validatePayload(p);
+    if (err) { fail(err + " Hubungi pengawas.", ""); return; }
+    cfg = p;
+
+    // preload soal
+    $("soal-frame").src = cfg.f;
+    sessionId();
+    show("identity");
+  }
+
+  // Normalisasi kelas: "9A" -> "9a", "9 a" -> "9a". Valid: angka + 1 huruf kecil, cth "9a".
+  function normalizeKelas(v) {
+    return (v || "").trim().toLowerCase().replace(/\s+/g, "");
+  }
+
+  // ===== EVENTS =====
+  $("form-identity").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var nama = $("in-nama").value.trim();
+    var kelas = normalizeKelas($("in-kelas").value);
+    var token = $("in-token").value.trim();
+    var msg = $("identity-msg");
+    msg.textContent = "";
+    if (!nama || !kelas || !token) { msg.textContent = "Semua identitas wajib diisi!"; return; }
+    if (!/^\d+[a-z]$/.test(kelas)) {
+      msg.textContent = "Format kelas salah! Contoh yang benar: 9a";
+      $("in-kelas").value = kelas;
+      return;
+    }
+    if (token !== cfg.t) { msg.textContent = "Token ujian salah!"; $("in-token").value = ""; return; }
+    peserta = { nama: nama, kelas: kelas, waktuMulai: new Date().toISOString() };
+    try { sessionStorage.setItem("identitasPeserta", JSON.stringify(peserta)); } catch (err) {
+      msg.textContent = "Browser tidak dapat menyimpan identitas."; peserta = null; return;
+    }
+    var btn = $("btn-start");
+    btn.disabled = true; btn.textContent = "MEMULAI UJIAN...";
+    $("exam-nama").textContent = "NAMA: " + nama;
+    $("exam-kelas").textContent = "KELAS: " + kelas;
+    try {
+      if (document.getElementById("app").requestFullscreen) {
+        await document.getElementById("app").requestFullscreen();
+      }
+    } catch (err) {}
+    document.body.style.overflow = "hidden";
+    show("exam");
+    isRunning = true;
+    btn.disabled = false; btn.textContent = "MULAI UJIAN";
+  });
+
+  $("btn-recovery").addEventListener("click", pulihkan);
+  $("in-recovery").addEventListener("input", function () {
+    $("btn-recovery").style.display = this.value.trim() ? "" : "none";
+  });
+  $("in-recovery").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); pulihkan(); }
+  });
+  $("btn-finish").addEventListener("click", selesaikan);
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && isRunning) batalkanUjian("Pindah Tab / Membuka Aplikasi Lain");
+    if (document.hidden) { try { clearTimeout(blurTimer); } catch (e) {} }
+  });
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && isRunning) batalkanUjian("Keluar dari Mode Fullscreen");
+  });
+  window.addEventListener("blur", function () {
+    if (!isRunning) return;
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(function () {
+      if (isRunning && (document.hidden || !document.hasFocus())) batalkanUjian("Kehilangan Fokus Jendela");
+    }, 1000);
+  });
+  document.addEventListener("contextmenu", function (e) { if (isRunning) e.preventDefault(); });
+  document.addEventListener("keydown", function (e) {
+    if (!isRunning) return;
+    var key = (e.key || "").toUpperCase();
+    var dev = e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I", "J", "C"].indexOf(key) !== -1) || (e.ctrlKey && key === "U");
+    if (dev) { e.preventDefault(); batalkanUjian("Membuka DevTools / Inspect Element"); return; }
+    var k2 = (e.key || "").toLowerCase();
+    if (k2 === "printscreen" || (e.shiftKey && k2 === "s" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault(); batalkanUjian("Terdeteksi Tombol Screenshot");
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
