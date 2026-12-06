@@ -266,7 +266,7 @@
                 <input
                     id="logPrefill"
                     type="text"
-                    placeholder="https://docs.google.com/forms/d/e/1FAIpQLS-.../viewform?usp=pp_url&entry.111=...&entry.222=...&entry.333=...&entry.444=..."
+                    placeholder="https://docs.google.com/forms/d/e/1FAIpQLS-.../viewform?usp=pp_url&entry.111=...&entry.222=...&entry.333=..."
                     autocomplete="off"
                     spellcheck="false"
                 />
@@ -334,16 +334,16 @@
                     data siswa yang melakukan pelanggaran.
                 </p>
                 <h4>Cara membuat Form Pelanggaran:</h4>
-                <ul>
+                <ol>
                     <li>Buat Google Form baru seperti biasa.</li>
                     <li>
                         Buat <b>3 pertanyaan</b> dengan tipe
                         <b>jawaban singkat</b> <br />
-                        <ol>
+                        <ul>
                             <li>Nama</li>
                             <li>Kelas</li>
                             <li>Pelanggaran</li>
-                        </ol>
+                        </ul>
                     </li>
                     <li>
                         Klik ikon titik tiga di kanan atas → pilih
@@ -357,7 +357,7 @@
                         Tempel link tersebut ke kolom Link form pelanggaran di
                         halaman ini.
                     </li>
-                </ul>
+                </ol>
                 <div class="row"><button id="logModalClose">Tutup</button></div>
             </div>
         </div>
@@ -460,7 +460,7 @@
                 }
 
                 var PASS = "SMPN2-RAHASIA-2026"; // hardcode, harus sama dengan ujian.html
-                var BASE_URL = "https://ujian-smpn2.vercel.app/ujian"; // URL halaman ujian (siswa)
+                var BASE_URL = "https://gform-wrapper.pages.dev/ujian"; // URL halaman ujian (siswa)
 
                 function readForm() {
                     return {

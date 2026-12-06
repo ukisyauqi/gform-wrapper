@@ -9,5 +9,5 @@ Passphrase di kedua file harus sama (`SMPN2-RAHASIA-2026`).
 
 ## Pakai
 
-1. Buka `https://ujian-smpn2.vercel.app/`, isi soal/token, generate link `https://ujian-smpn2.vercel.app/ujian?k=...`
+1. Buka `https://gform-wrapper.pages.dev/`, isi soal/token, generate link `https://gform-wrapper.pages.dev/ujian?k=...`
 2. Bagikan link ke siswa.
