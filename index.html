@@ -577,6 +577,7 @@
                         var link = BASE_URL + "?k=" + k;
                         $("out-link").value = link;
                         $("result-wrap").style.display = "block";
+                        saveLink(link);
                         msg.className = "msg ok";
                         msg.textContent = "";
                     } catch (e) {
@@ -586,6 +587,21 @@
                 });
 
                 var FORM_KEY = "genFormV1";
+                var LINK_KEY = "genLinkV1";
+                function saveLink(link) {
+                    try {
+                        localStorage.setItem(LINK_KEY, link);
+                    } catch (e) {}
+                }
+                function restoreLink() {
+                    try {
+                        var link = localStorage.getItem(LINK_KEY);
+                        if (link) {
+                            $("out-link").value = link;
+                            $("result-wrap").style.display = "block";
+                        }
+                    } catch (e) {}
+                }
                 var saveTimer = null;
                 function saveForm() {
                     try {
@@ -620,6 +636,7 @@
                         if (s.recovery) $("recovery").value = s.recovery;
                         if (s.log) checkLogPrefill();
                     } catch (e) {}
+                    restoreLink();
                 })();
 
                 var logModal = $("logModal");
