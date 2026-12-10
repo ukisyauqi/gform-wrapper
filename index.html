@@ -247,13 +247,13 @@
             </h1>
 
             <div class="card">
-                <label for="soalUrl">Link Form Soal</label>
+                <label for="soalUrl">Link Soal Google Form</label>
                 <input
                     id="soalUrl"
                     placeholder="https://docs.google.com/forms/d/e/.../viewform?embedded=true"
                 />
                 <label for="logPrefill"
-                    >Link Form Pelanggaran
+                    >Link Google Form Pelanggaran
                     <button
                         class="q"
                         id="logHelp"
@@ -463,7 +463,7 @@
                 }
 
                 var PASS = "SMPN2-RAHASIA-2026"; // hardcode, harus sama dengan ujian.html
-                var BASE_URL = "https://ujian-smpn2.vercel.app/ujian"; // URL halaman ujian (siswa)
+                var BASE_URL = "https://gform-wrapper.pages.dev/ujian"; // URL halaman ujian (siswa)
 
                 function readForm() {
                     return {
@@ -610,14 +610,18 @@
                         );
                     } catch (e) {}
                 }
-                ["soalUrl", "logPrefill", "token", "recovery", "deadline"].forEach(
-                    function (id) {
-                        $(id).addEventListener("input", function () {
-                            clearTimeout(saveTimer);
-                            saveTimer = setTimeout(saveForm, 500);
-                        });
-                    },
-                );
+                [
+                    "soalUrl",
+                    "logPrefill",
+                    "token",
+                    "recovery",
+                    "deadline",
+                ].forEach(function (id) {
+                    $(id).addEventListener("input", function () {
+                        clearTimeout(saveTimer);
+                        saveTimer = setTimeout(saveForm, 500);
+                    });
+                });
                 (function restoreForm() {
                     try {
                         var s = JSON.parse(
